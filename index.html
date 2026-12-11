@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Content Security Policy (CSP) para sa dagdag na proteksyon laban sa XSS -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://jsonplaceholder.typicode.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';" />
+  <title>Secure Task & API Manager</title>
+  <style>
+    /* ================= CSS3 VARIABLES & RESET ================= */
+    :root {
+      --bg-color: #0d1117;
+      --surface-color: #161b22;
+      --border-color: #30363d;
+      --text-primary: #e6edf3;
+      --text-secondary: #8b949e;
+      --accent-color: #2f81f7;
+      --accent-hover: #1f6feb;
+      --danger-color: #f85149;
+      --success-color: #3fb950;
+      --radius: 8px;
+      --transition: 0.2s ease-in-out;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+
+    /* ================= LAYOUT ================= */
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      background: rgba(63, 185, 80, 0.15);
+      color: var(--success-color);
+      border: 1px solid rgba(63, 185, 80, 0.4);
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+    }
+
+    /* ================= FORM & INPUTS ================= */
+    .card {
+      background-color: var(--surface-color);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+      color: var(--text-secondary);
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      padding: 0.75rem;
+      background-color: var(--bg-color);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      transition: border-color var(--transition);
+    }
+
+    input[type="text"]:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent-color);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    button {
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 0.65rem 1.2rem;
+      border: none;
+      border-radius: var(--radius);
+      transition: background-color var(--transition), transform 0.1s;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background-color: var(--accent-color);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background-color: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    .btn-danger {
+      background-color: rgba(248, 81, 73, 0.15);
+      color: var(--danger-color);
+      border: 1px solid rgba(248, 81, 73, 0.4);
+      padding: 0.35rem 0.75rem;
+      font-size: 0.8rem;
+    }
+
+    .btn-danger:hover {
+      background-color: var(--danger-color);
+      color: #fff;
+    }
+
+    /* ================= STATUS & FEED ================= */
+    .status-bar {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .post-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .post-item {
+      background-color: var(--surface-color);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    .post-content h3 {
+      font-size: 1.05rem;
+      margin-bottom: 0.35rem;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .post-content p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      word-break: break-word;
+    }
+
+    .post-meta {
+      display: inline-block;
+      margin-top: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--accent-color);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background-color: var(--surface-color);
+      border: 1px solid var(--accent-color);
+      color: var(--text-primary);
+      padding: 0.85rem 1.25rem;
+      border-radius: var(--radius);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="container">
+    <header>
+      <h1>⚡ Fullstack Task & API App</h1>
+      <span class="badge">XSS Protected • Fetch API</span>
+    </header>
+
+    <!-- CREATE / POST SECTION -->
+    <section class="card" aria-labelledby="form-heading">
+      <h2 id="form-heading" style="font-size: 1.1rem; margin-bottom: 1rem;">Create New Entry</h2>
+      <form id="postForm" novalidate>
+        <div class="form-group">
+          <label for="titleInput">Title (Subukang maglagay ng &lt;script&gt; tag para i-test ang XSS)</label>
+          <input type="text" id="titleInput" placeholder="Hal. Build REST API endpoint..." required maxlength="120" />
+        </div>
+        <div class="form-group">
+          <label for="bodyInput">Description</label>
+          <textarea id="bodyInput" rows="3" placeholder="Ilagay ang detalye rito..." required maxlength="500"></textarea>
+        </div>
+        <div class="btn-group">
+          <button type="submit" class="btn-primary" id="submitBtn">Save & POST to API</button>
+          <button type="button" class="btn-secondary" id="syncBtn">Sync from Remote API</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- STATUS BAR -->
+    <div class="status-bar">
+      <span id="statusText">Ready</span>
+      <span id="countText">0 items</span>
+    </div>
+
+    <!-- DYNAMIC DOM LIST -->
+    <section id="postList" class="post-list" aria-live="polite"></section>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    /**
+     * ============================================================================
+     * MODERN JAVASCRIPT (ES6+): Fetch API, DOM Manipulation & XSS Security
+     * ============================================================================
+     */
+
+    const API_URL = 'https://jsonplaceholder.typicode.com/posts';
+    const STORAGE_KEY = 'fullstack_secure_posts_v1';
+
+    // DOM Elements
+    const postForm = document.getElementById('postForm');
+    const titleInput = document.getElementById('titleInput');
+    const bodyInput = document.getElementById('bodyInput');
+    const postList = document.getElementById('postList');
+    const statusText = document.getElementById('statusText');
+    const countText = document.getElementById('countText');
+    const syncBtn = document.getElementById('syncBtn');
+    const toastEl = document.getElementById('toast');
+
+    // Application State
+    let postsState = [];
+
+    /**
+     * 1. XSS SECURITY LAYER
+     * - Sanitize strings by escaping HTML special characters.
+     * - Never inject raw user input into innerHTML; always use textContent / createElement.
+     */
+    const Security = {
+      escapeHTML(str) {
+        if (typeof str !== 'string') return '';
+        const map = {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#x27;',
+          '/': '&#x2F;',
+        };
+        return str.replace(/[&<>"'/]/g, (char) => map[char]);
+      },
+
+      sanitizeInput(str) {
+        // Tinatanggal ang control characters at sine-safe ang whitespace
+        return String(str).replace(/[\u0000-\u001F\u007F-\u009F]/g, '').trim();
+      }
+    };
+
+    /**
+     * 2. UI & TOAST NOTIFICATION HELPER
+     */
+    const showToast = (message) => {
+      toastEl.textContent = message;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 3000);
+    };
+
+    const updateStatus = (msg) => {
+      statusText.textContent = msg;
+      countText.textContent = `${postsState.length} ${postsState.length === 1 ? 'item' : 'items'}`;
+    };
+
+    /**
+     * 3. SAFE DOM MANIPULATION
+     * Gumagamit ng document.createElement at .textContent para 100% immune sa DOM-based XSS.
+     */
+    const renderPosts = () => {
+      // Linisin ang container gamit ang replaceChildren() (Modern DOM API)
+      postList.replaceChildren();
+
+      if (postsState.length === 0) {
+        const emptyMsg = document.createElement('p');
+        emptyMsg.style.color = 'var(--text-secondary)';
+        emptyMsg.style.textAlign = 'center';
+        emptyMsg.textContent = 'Walang laman. Magdagdag sa itaas o i-click ang "Sync from Remote API".';
+        postList.appendChild(emptyMsg);
+        updateStatus('Idle');
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+
+      postsState.forEach((post) => {
+        const article = document.createElement('article');
+        article.className = 'post-item';
+        article.dataset.id = post.id;
+
+        const contentDiv = document.createElement('div');
+        contentDiv.className = 'post-content';
+
+        const h3 = document.createElement('h3');
+        // SAFE: textContent renders HTML tags as literal plain text, never executing scripts
+        h3.textContent = post.title;
+
+        const p = document.createElement('p');
+        p.textContent = post.body;
+
+        const meta = document.createElement('span');
+        meta.className = 'post-meta';
+        meta.textContent = `ID: #${post.id} • Source: ${post.source || 'Local/API'}`;
+
+        contentDiv.append(h3, p, meta);
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'btn-danger';
+        deleteBtn.textContent = 'Delete';
+        deleteBtn.setAttribute('aria-label', `Delete ${post.title}`);
+        deleteBtn.addEventListener('click', () => handleDeletePost(post.id));
+
+        article.append(contentDiv, deleteBtn);
+        fragment.appendChild(article);
+      });
+
+      postList.appendChild(fragment);
+      updateStatus('Synced & Protected');
+    };
+
+    /**
+     * 4. STORAGE PERSISTENCE (Local Backend Simulation)
+     */
+    const saveToLocalStorage = () => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(postsState));
+    };
+
+    const loadFromLocalStorage = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    };
+
+    /**
+     * 5. FETCH API OPERATIONS (GET, POST, DELETE)
+     */
+    const fetchRemotePosts = async () => {
+      updateStatus('Fetching from API...');
+      try {
+        const response = await fetch(`${API_URL}?_limit=5`);
+        if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+
+        const data = await response.json();
+        postsState = data.map((item) => ({
+          id: item.id,
+          title: Security.sanitizeInput(item.title),
+          body: Security.sanitizeInput(item.body),
+          source: 'JSONPlaceholder API'
+        }));
+
+        saveToLocalStorage();
+        renderPosts();
+        showToast('Na-sync na ang data mula sa API!');
+      } catch (error) {
+        console.error('Fetch error:', error);
+        updateStatus('Error fetching data');
+        showToast('Hindi makakonekta sa API.');
+      }
+    };
+
+    const handleCreatePost = async (event) => {
+      event.preventDefault();
+
+      const cleanTitle = Security.sanitizeInput(titleInput.value);
+      const cleanBody = Security.sanitizeInput(bodyInput.value);
+
+      if (!cleanTitle || !cleanBody) {
+        showToast('Punan ang Title at Description.');
+        return;
+      }
+
+      updateStatus('Sending POST request...');
+
+      try {
+        // Magpadala ng POST request sa REST API
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+          body: JSON.stringify({
+            title: cleanTitle,
+            body: cleanBody,
+            userId: 1
+          })
+        });
+
+        if (!response.ok) throw new Error('Failed to create post');
+        const created = await response.json();
+
+        // Gumawa ng unique local ID dahil laging 101 ang binabalik ng JSONPlaceholder
+        const newEntry = {
+          id: Date.now(),
+          title: created.title,
+          body: created.body,
+          source: 'REST POST + LocalStorage'
+        };
+
+        postsState.unshift(newEntry);
+        saveToLocalStorage();
+        renderPosts();
+
+        postForm.reset();
+        showToast('Na-save at na-POST na nang ligtas!');
+      } catch (error) {
+        console.error('POST error:', error);
+        showToast('Nagka-error sa pag-save.');
+      }
+    };
+
+    const handleDeletePost = async (id) => {
+      updateStatus('Deleting...');
+      try {
+        await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+        postsState = postsState.filter((post) => post.id !== id);
+        saveToLocalStorage();
+        renderPosts();
+        showToast('Nabura na ang item.');
+      } catch (error) {
+        console.error('DELETE error:', error);
+        showToast('Hindi nabura ang item.');
+      }
+    };
+
+    /**
+     * 6. INITIALIZATION & EVENT LISTENERS
+     */
+    const initApp = () => {
+      const saved = loadFromLocalStorage();
+      if (saved && saved.length > 0) {
+        postsState = saved;
+        renderPosts();
+      } else {
+        fetchRemotePosts();
+      }
+    };
+
+    postForm.addEventListener('submit', handleCreatePost);
+    syncBtn.addEventListener('click', fetchRemotePosts);
+
+    // Simulan ang app
+    initApp();
+  </script>
+</body>
+</html>
